@@ -1,0 +1,72 @@
+=== REAL AWS RUN: nextwork-connect-a-web-app-with-aurora  2026-12-02 20:45 CST  region us-east-1 ===
+AMI (AL2023 latest via SSM): ami-000d209a4fc9822c4
+$ terraform init -input=false -no-color
+Initializing the backend...
+Initializing provider plugins...
+- Reusing previous version of hashicorp/random from the dependency lock file
+- Reusing previous version of hashicorp/archive from the dependency lock file
+- Reusing previous version of hashicorp/aws from the dependency lock file
+- Using previously-installed hashicorp/archive v2.8.1
+- Using previously-installed hashicorp/aws v5.100.0
+- Using previously-installed hashicorp/random v3.9.1
+Terraform has been successfully initialized!
+$ terraform apply -auto-approve -input=false -no-color -var ami_id=ami-000d209a4fc9822c4 -var project_tag=nextwork-connect-a-web-app-with-aurora
+aws_security_group.ec2: Creating...
+aws_security_group.ec2: Creation complete after 2s [id=sg-03e207f8fd5ccf788]
+aws_security_group.db: Creating...
+aws_instance.client: Creating...
+aws_security_group.db: Creation complete after 3s [id=sg-0d3c9f6be3c26fb4a]
+aws_rds_cluster.aurora: Creating...
+aws_instance.client: Creation complete after 14s [id=i-08133c60b361c4835]
+aws_rds_cluster.aurora: Creation complete after 32s [id=nextwork-aurora]
+aws_rds_cluster_instance.writer: Creating...
+aws_rds_cluster_instance.writer: Creation complete after 5m7s [id=nextwork-aurora-writer]
+Apply complete! Resources: 5 added, 0 changed, 0 destroyed.
+Outputs:
+cluster_id = "nextwork-aurora"
+db_sg = "sg-0d3c9f6be3c26fb4a"
+ec2_sg = "sg-03e207f8fd5ccf788"
+writer_endpoint = "nextwork-aurora.cluster-c8bsm2aio8m7.us-east-1.rds.amazonaws.com"
+$ terraform output -no-color
+cluster_id = "nextwork-aurora"
+db_sg = "sg-0d3c9f6be3c26fb4a"
+ec2_sg = "sg-03e207f8fd5ccf788"
+writer_endpoint = "nextwork-aurora.cluster-c8bsm2aio8m7.us-east-1.rds.amazonaws.com"
+$ python3 checks.py
+PASS: Aurora MySQL cluster created
+PASS: cluster has a writer instance
+PASS: DB SG admits 3306 only from the EC2 SG
+ALL 3 CHECKS PASSED
+$ ./real-extra.sh
+aurora-mysql	8.0.mysql_aurora.3.10.3	available
+--- install Apache + PHP + mysqli on the instance
+Server version: Apache/2.4.71 (Amazon Linux)
+PHP 8.5.13 (cli) (built: Nov 17 2026 14:30:51) (NTS gcc x86_64)
+--- deploy SamplePage.php and dbinfo.inc (DB_SERVER = Aurora writer endpoint; password sent over SSH stdin, not printed)
+dbinfo.inc written
+--- submit the form twice (one SQL-injection attempt) and read the page back
+POST -> HTTP 200
+POST -> HTTP 200
+<h1>NextWork Employee Directory</h1>
+<tr><td>1</td><td>Ada Lovelace</td><td>London</td></tr>
+<tr><td>2</td><td>Robert&#039;); DROP TABLE EMPLOYEES;--</td><td>Bobby Tables Lane</td></tr>
+=== checks finished 20:53 CST ===
+=== TEARDOWN 2026-12-02 20:53 CST ===
+$ terraform destroy -auto-approve -input=false -no-color -var ami_id=ami-000d209a4fc9822c4 -var project_tag=nextwork-connect-a-web-app-with-aurora
+aws_rds_cluster_instance.writer: Destroying... [id=nextwork-aurora-writer]
+aws_instance.client: Destroying... [id=i-08133c60b361c4835]
+aws_instance.client: Destruction complete after 40s
+aws_rds_cluster_instance.writer: Destruction complete after 5m5s
+aws_rds_cluster.aurora: Destroying... [id=nextwork-aurora]
+aws_rds_cluster.aurora: Destruction complete after 51s
+aws_security_group.db: Destroying... [id=sg-0d3c9f6be3c26fb4a]
+aws_security_group.db: Destruction complete after 1s
+aws_security_group.ec2: Destroying... [id=sg-03e207f8fd5ccf788]
+aws_security_group.ec2: Destruction complete after 0s
+Destroy complete! Resources: 5 destroyed.
+$ terraform state list   (should be empty)
+$ aws resourcegroupstaggingapi get-resources --tag-filters Key=Project,Values=nextwork-connect-a-web-app-with-aurora
+arn:aws:ec2:us-east-1:<ACCOUNT_ID>:volume/vol-085fd4d8dd4c6baef	arn:aws:ec2:us-east-1:<ACCOUNT_ID>:instance/i-0ba4a30537a2b2b0d	arn:aws:ec2:us-east-1:<ACCOUNT_ID>:volume/vol-03dc2d22caf150fdb	arn:aws:ec2:us-east-1:<ACCOUNT_ID>:instance/i-08133c60b361c4835
+(the tagging API can still list just-terminated instances/volumes for a while; direct checks below are authoritative)
+$ live EC2 instances / volumes / VPCs tagged Project=nextwork-connect-a-web-app-with-aurora (should be empty)
+=== teardown verified 20:59 CST ===

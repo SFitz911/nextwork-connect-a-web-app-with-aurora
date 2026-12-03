@@ -1,0 +1,23 @@
+# Local version of the architecture: "EC2" web server (Apache + PHP) -> "Aurora" (MySQL 8)
+services:
+  web:
+    build: web
+    ports: ["8088:80"]
+    environment:
+      DB_SERVER: db
+      DB_USERNAME: admin
+      DB_PASSWORD: ${DB_PASSWORD:-local-dev-only}
+      DB_DATABASE: sample
+    depends_on:
+      db: {condition: service_healthy}
+  db:
+    image: mysql:8.0
+    environment:
+      MYSQL_ROOT_PASSWORD: ${DB_PASSWORD:-local-dev-only}
+      MYSQL_DATABASE: sample
+      MYSQL_USER: admin
+      MYSQL_PASSWORD: ${DB_PASSWORD:-local-dev-only}
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot", "-p${DB_PASSWORD:-local-dev-only}"]
+      interval: 5s
+      retries: 30

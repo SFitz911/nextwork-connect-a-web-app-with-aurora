@@ -1,0 +1,22 @@
+$ PATH=/workspace/nextwork-portfolio/.venv/bin:$PATH TF_PLUGIN_CACHE_DIR=/workspace/nextwork-portfolio/tf-plugin-cache ./local-test.sh && ./web-e2e.sh
+Success! The configuration is valid.
+
+Apply complete! Resources: 5 added, 0 changed, 0 destroyed.
+cluster_id = "nextwork-aurora"
+db_sg = "sg-5278a5d87983121a5"
+ec2_sg = "sg-1de58fc258c8bf1c3"
+writer_endpoint = "nextwork-aurora.cluster-bgvbva5hch8x.us-east-1.rds.amazonaws.com"
+PASS: Aurora MySQL cluster created
+PASS: cluster has a writer instance
+PASS: DB SG admits 3306 only from the EC2 SG
+ALL 3 CHECKS PASSED
+ok    adding Grace Hopper answers 303 (redirect after post)
+ok    an injection attempt is accepted as an ordinary name
+ok    an empty city is refused with a message
+ok    Grace Hopper is listed
+ok    the injection text is shown escaped, not run
+ok    the page counts 2 people
+ok    MySQL itself holds exactly 2 rows
+WEB E2E PASSED
+
+[exit code 0]
